@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>我的心情日記</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #f7f5fc;
+      padding: 12px;
+      max-width: 640px;
+      margin: auto;
+      font-size: 17px;
+      line-height: 1.5;
+      color: #222;
+    }
+    h1 {
+      text-align: center;
+      color: #6553a4;
+      font-size: 26px;
+      margin: 8px 0 16px;
+    }
+    h2 {
+      font-size: 21px;
+      margin: 0 0 12px;
+      color: #332957;
+    }
+    h3 {
+      font-size: 18px;
+      margin: 22px 0 10px;
+      color: #4b3c82;
+    }
+    .card {
+      background: white;
+      padding: 18px 16px;
+      border-radius: 16px;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+    }
+    button, select {
+      padding: 12px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      background: white;
+      cursor: pointer;
+      font-size: 16px;
+      color: #222;
+    }
+    select {
+      width: 100%;
+      margin-top: 8px;
+    }
+    button.selected {
+      background: #e2d9ff;
+      border: 2px solid #6553a4;
+    }
+    .moods {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .moods button {
+      flex: 1;
+      padding: 12px 2px;
+      font-size: 26px;
+      line-height: 1.1;
+    }
+    textarea, input {
+      width: 100%;
+      padding: 13px 12px;
+      margin-top: 8px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 16px;
+      color: #222;
+      background: #fff;
+    }
+    .save {
+      width: 100%;
+      background: #6553a4;
+      color: white;
+      border: none;
+      margin-top: 20px;
+      padding: 15px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    .save:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+    label {
+      display: block;
+      margin-top: 16px;
+      font-weight: bold;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <h1>📖 我的心情日記</h1>
+
+  <div class="card">
+    <h3 id="today" style="margin-top:0;"></h3>
+
+    <label for="diaryDate">📅 選擇日記日期</label>
+    <input type="date" id="diaryDate" onchange="loadSelectedDiary()">
+
+    <label>今天心情如何？</label>
+    <div class="moods">
+      <button type="button" onclick="chooseMood(this,'開心')">😄</button>
+      <button type="button" onclick="chooseMood(this,'不錯')">🙂</button>
+      <button type="button" onclick="chooseMood(this,'普通')">😐</button>
+      <button type="button" onclick="chooseMood(this,'低落')">😔</button>
+      <button type="button" onclick="chooseMood(this,'生氣')">😡</button>
+    </div>
+
+    <label for="diary">今天發生什麼事？</label>
+    <textarea id="diary" rows="6" placeholder="寫下今天的生活點滴..."></textarea>
+
+    <label for="thanks">今天值得感謝的一件事</label>
+    <input id="thanks" placeholder="記錄一件小幸福">
+
+    <button type="button" class="save" onclick="saveDiary()">儲存今天的日記</button>
+    <p id="message"></p>
+  </div>
+
+  <div class="card" style="margin-top:20px;">
+    <h2>📊 每月心情統計</h2>
+    <label for="statsMonth">選擇統計月份</label>
+    <input type="month" id="statsMonth" onchange="loadMoodStats()">
+    <div id="moodStats" style="margin-top:20px;">選擇月份後，即可查看心情統計。</div>
+  </div>
+
+  <div class="card" style="margin-top:20px;">
+    <h2>📅 我的心情月曆</h2>
+    <label for="calendarMonth">選擇月份</label>
+    <input type="month" id="calendarMonth" onchange="loadDiaryCalendar()">
+    <div id="diaryCalendar" style="margin-top:20px;">正在準備月曆...</div>
+  </div>
+
+  <div class="card" style="margin-top:20px;">
+    <h2>❤️ 我的健康紀錄</h2>
+    <label for="healthDate">紀錄日期</label>
+    <input type="date" id="healthDate" onchange="loadHealthByDate()">
+
+    <h3>😴 睡眠紀錄</h3>
+    <label for="nightSleep">🌙 夜間睡眠（分鐘）</label>
+    <input type="number" id="nightSleep" min="0" placeholder="例如：390">
+
+    <label for="metroSleep">🚇 捷運補眠（分鐘）</label>
+    <input type="number" id="metroSleep" min="0" value="35">
+
+    <label for="napSleep">😴 午休睡眠（分鐘）</label>
+    <input type="number" id="napSleep" min="0" placeholder="例如：25">
+
+    <h3>❤️ HRV</h3>
+    <label for="hrv">Garmin HRV（ms）</label>
+    <input type="number" id="hrv" min="0" placeholder="例如：45">
+
+    <label for="hrv7Day">Garmin HRV 7天平均 (ms)</label>
+    <input type="number" id="hrv7Day" min="0" placeholder="例如：35">
+
+    <h3>🚶 運動紀錄</h3>
+    <label for="exerciseType">運動類型</label>
+    <select id="exerciseType">
+      <option value="">請選擇</option>
+      <option value="走路">走路</option>
+      <option value="跑步">跑步</option>
+      <option value="肌力訓練">肌力訓練</option>
+      <option value="其他">其他</option>
+    </select>
+
+    <label for="exerciseMinutes">運動時間（分鐘）</label>
+    <input type="number" id="exerciseMinutes" min="0">
+
+    <label for="steps">🚶 每日步數（步）</label>
+    <input type="number" id="steps" min="0" step="1" placeholder="例如：10000">
+
+    <h3>🩸 血糖紀錄</h3>
+    <label for="fastingGlucose">🍳 早餐前血糖（mg/dL）</label>
+    <input type="number" id="fastingGlucose" min="0">
+
+    <label for="postMealGlucose">🍞 早餐後血糖（mg/dL）</label>
+    <input type="number" id="postMealGlucose" min="0">
+
+    <label for="preLunchGlucose">🍱 午餐前血糖（mg/dL）</label>
+    <input type="number" id="preLunchGlucose" min="0">
+
+    <label for="postLunchGlucose">🍚 午餐後血糖（mg/dL）</label>
+    <input type="number" id="postLunchGlucose" min="0">
+
+    <label for="preDinnerGlucose">🥗 晚餐前血糖（mg/dL）</label>
+    <input type="number" id="preDinnerGlucose" min="0">
+
+    <label for="postDinnerGlucose">🍲 晚餐後血糖（mg/dL）</label>
+    <input type="number" id="postDinnerGlucose" min="0">
+
+    <label for="bedtimeGlucose">🌙 睡前血糖（mg/dL）</label>
+    <input type="number" id="bedtimeGlucose" min="0">
+
+    <label for="hba1c">糖化血色素 HbA1c（%）</label>
+    <input type="number" id="hba1c" min="0" step="0.1">
+
+    <label for="healthNotes">📝 健康備註</label>
+    <textarea id="healthNotes" rows="3"></textarea>
+
+    <button type="button" class="save" onclick="saveHealth()">儲存健康紀錄</button>
+    <p id="healthMessage"></p>
+  </div>
+
+  <script>
+    const API_URL = '把你的_GAS_EXEC_網址貼在這裡';
+
+    let mood = '';
+    document.getElementById('today').textContent = new Date().toLocaleDateString('zh-TW');
+
+    async function apiGet(params) {
+      const url = API_URL + '?' + new URLSearchParams(params).toString();
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data && data.error) throw new Error(data.error);
+      return data;
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data && data.error) throw new Error(data.error);
+      return data;
+    }
+
+    function chooseMood(button, value) {
+      mood = value;
+      document.querySelectorAll('.moods button').forEach(b => b.classList.remove('selected'));
+      button.classList.add('selected');
+    }
+
+    async function saveDiary() {
+      if (!mood) {
+        alert('請先選擇今天的心情');
+        return;
+      }
+      const diary = document.getElementById('diary').value;
+      const thanks = document.getElementById('thanks').value;
+      const selectedDate = document.getElementById('diaryDate').value;
+      const message = document.getElementById('message');
+      const saveButton = document.querySelector('.save');
+
+      saveButton.disabled = true;
+      message.textContent = '正在儲存日記...';
+
+      try {
+        const res = await apiPost({ action: 'saveDiaryData', mood, diary, thanks, selectedDate });
+        message.textContent = res.message;
+        loadMoodStats();
+        loadDiaryCalendar();
+      } catch (error) {
+        message.textContent = '儲存失敗：' + error.message;
+      } finally {
+        saveButton.disabled = false;
+      }
+    }
+
+    async function loadSelectedDiary() {
+      const date = document.getElementById('diaryDate').value;
+      if (!date) return;
+      document.getElementById('message').textContent = '正在查詢日記...';
+
+      try {
+        const result = await apiGet({ action: 'getDiaryByDate', date });
+        if (document.getElementById('diaryDate').value !== date) return;
+
+        document.getElementById('diary').value = result.diary;
+        document.getElementById('thanks').value = result.thanks;
+        mood = result.mood;
+
+        document.querySelectorAll('.moods button').forEach(function(button) {
+          const value = button.getAttribute('onclick');
+          button.classList.toggle('selected', !!mood && value.includes("'" + mood + "'"));
+        });
+
+        document.getElementById('message').textContent = result.found ? '已載入日記' : '這一天尚未寫日記';
+      } catch (error) {
+        document.getElementById('message').textContent = '查詢失敗：' + error.message;
+      }
+    }
+
+    async function loadMoodStats() {
+      const month = document.getElementById('statsMonth').value;
+      const container = document.getElementById('moodStats');
+      if (!month) return;
+
+      container.textContent = '正在統計心情資料...';
+      try {
+        const stats = await apiGet({ action: 'getMonthlyMoodStats', yearMonth: month });
+        const moods = [
+          { name: '開心', emoji: '😄' },
+          { name: '不錯', emoji: '🙂' },
+          { name: '普通', emoji: '😐' },
+          { name: '低落', emoji: '😔' },
+          { name: '生氣', emoji: '😡' }
+        ];
+        const total = moods.reduce((sum, item) => sum + (stats[item.name] || 0), 0);
+
+        container.innerHTML = '';
+        const summary = document.createElement('p');
+        summary.textContent = '本月已記錄 ' + total + ' 天';
+        container.appendChild(summary);
+
+        moods.forEach(function(item) {
+          const count = stats[item.name] || 0;
+          const percent = total ? (count / total) * 100 : 0;
+
+          const label = document.createElement('p');
+          label.textContent = item.emoji + ' ' + item.name + '：' + count + ' 天';
+          label.style.marginBottom = '6px';
+          container.appendChild(label);
+
+          const track = document.createElement('div');
+          track.style.background = '#eee';
+          track.style.borderRadius = '8px';
+          track.style.height = '20px';
+          track.style.marginBottom = '15px';
+
+          const bar = document.createElement('div');
+          bar.style.background = '#8b78c6';
+          bar.style.width = percent + '%';
+          bar.style.height = '100%';
+          bar.style.borderRadius = '8px';
+
+          track.appendChild(bar);
+          container.appendChild(track);
+        });
+      } catch (error) {
+        container.textContent = '統計失敗：' + error.message;
+      }
+    }
+
+    async function loadDiaryCalendar() {
+      const month = document.getElementById('calendarMonth').value;
+      const container = document.getElementById('diaryCalendar');
+      if (!month) return;
+
+      container.textContent = '正在讀取月曆...';
+      try {
+        const data = await apiGet({ action: 'getMonthlyDiaryCalendar', yearMonth: month });
+        if (document.getElementById('calendarMonth').value !== month) return;
+
+        const [year, mon] = month.split('-').map(Number);
+        const firstDay = new Date(year, mon - 1, 1).getDay();
+        const daysInMonth = new Date(year, mon, 0).getDate();
+        const emojis = { '開心': '😄', '不錯': '🙂', '普通': '😐', '低落': '😔', '生氣': '😡' };
+
+        container.innerHTML = '';
+        const grid = document.createElement('div');
+        grid.style.display = 'grid';
+        grid.style.gridTemplateColumns = 'repeat(7, minmax(0, 1fr))';
+        grid.style.gap = '6px';
+
+        ['日', '一', '二', '三', '四', '五', '六'].forEach(function(day) {
+          const label = document.createElement('div');
+          label.textContent = day;
+          label.style.textAlign = 'center';
+          label.style.fontWeight = 'bold';
+          grid.appendChild(label);
+        });
+
+        for (let i = 0; i < firstDay; i++) {
+          grid.appendChild(document.createElement('div'));
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const date = month + '-' + String(day).padStart(2, '0');
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.style.padding = '10px 2px';
+          cell.style.minWidth = '0';
+          cell.style.fontSize = '15px';
+          cell.style.background = data[date] ? '#eee8ff' : '#fff';
+
+          const emoji = emojis[data[date]] || '';
+          cell.textContent = day + (emoji ? '\n' + emoji : '');
+          cell.style.whiteSpace = 'pre-line';
+
+          cell.onclick = function() {
+            document.getElementById('diaryDate').value = date;
+            loadSelectedDiary();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          };
+          grid.appendChild(cell);
+        }
+        container.appendChild(grid);
+      } catch (error) {
+        container.textContent = '月曆讀取失敗：' + error.message;
+      }
+    }
+
+    async function loadHealthByDate() {
+      const date = document.getElementById('healthDate').value;
+      const message = document.getElementById('healthMessage');
+      if (!date) return;
+
+      message.textContent = '正在讀取健康紀錄...';
+      try {
+        const data = await apiGet({ action: 'getHealthByDate', date });
+        if (document.getElementById('healthDate').value !== date) return;
+
+        const fields = [
+          'nightSleep', 'metroSleep', 'napSleep',
+          'hrv', 'hrv7Day',
+          'exerciseType', 'exerciseMinutes', 'steps',
+          'fastingGlucose', 'postMealGlucose',
+          'preLunchGlucose', 'postLunchGlucose',
+          'preDinnerGlucose', 'postDinnerGlucose',
+          'bedtimeGlucose', 'hba1c'
+        ];
+        fields.forEach(function(id) {
+          document.getElementById(id).value = data ? (data[id] ?? '') : '';
+        });
+        document.getElementById('healthNotes').value = data ? (data.notes ?? '') : '';
+
+        if (data) {
+          message.textContent = '已載入當天健康紀錄';
+        } else {
+          document.getElementById('metroSleep').value = 35;
+          message.textContent = '這一天尚無健康紀錄';
+        }
+      } catch (error) {
+        message.textContent = '讀取失敗：' + error.message;
+      }
+    }
+
+    async function saveHealth() {
+      const get = id => document.getElementById(id).value;
+      const message = document.getElementById('healthMessage');
+      const date = get('healthDate');
+      if (!date) {
+        alert('請先選擇紀錄日期');
+        return;
+      }
+
+      const data = {
+        date: date,
+        nightSleep: get('nightSleep'),
+        metroSleep: get('metroSleep'),
+        napSleep: get('napSleep'),
+        hrv: get('hrv'),
+        hrv7Day: get('hrv7Day'),
+        exerciseType: get('exerciseType'),
+        exerciseMinutes: get('exerciseMinutes'),
+        steps: get('steps'),
+        fastingGlucose: get('fastingGlucose'),
+        postMealGlucose: get('postMealGlucose'),
+        preLunchGlucose: get('preLunchGlucose'),
+        postLunchGlucose: get('postLunchGlucose'),
+        preDinnerGlucose: get('preDinnerGlucose'),
+        postDinnerGlucose: get('postDinnerGlucose'),
+        bedtimeGlucose: get('bedtimeGlucose'),
+        hba1c: get('hba1c'),
+        notes: get('healthNotes')
+      };
+
+      const button = document.querySelector('button[onclick="saveHealth()"]');
+      button.disabled = true;
+      document.getElementById('healthDate').disabled = true;
+      message.textContent = '正在儲存健康紀錄...';
+
+      try {
+        const res = await apiPost({ action: 'saveHealthData', data });
+        message.textContent = res.message;
+      } catch (error) {
+        message.textContent = '儲存失敗：' + error.message;
+      } finally {
+        button.disabled = false;
+        document.getElementById('healthDate').disabled = false;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+      const now = new Date();
+      const todayStr = now.getFullYear() + '-' +
+        String(now.getMonth() + 1).padStart(2, '0') + '-' +
+        String(now.getDate()).padStart(2, '0');
+      const monthStr = now.getFullYear() + '-' +
+        String(now.getMonth() + 1).padStart(2, '0');
+
+      document.getElementById('diaryDate').value = todayStr;
+      document.getElementById('statsMonth').value = monthStr;
+      document.getElementById('calendarMonth').value = monthStr;
+      document.getElementById('healthDate').value = todayStr;
+
+      loadSelectedDiary();
+      loadMoodStats();
+      loadDiaryCalendar();
+      loadHealthByDate();
+    });
+  </script>
+</body>
+</html>
